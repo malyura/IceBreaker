@@ -6,6 +6,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Ice Breaker is a Flask-based web application that generates personalized conversation starters by analyzing LinkedIn and Twitter profiles using LangChain and OpenAI.
 
+## Development Setup
+
+This project uses **Pipenv** for dependency management. Ensure you have Python 3.10+ and pipenv installed.
+
+### Environment Configuration
+Before running the application, set up your environment variables:
+```bash
+# Copy the example env file and add your API keys
+cp .env.example .env
+```
+
+Required keys: `OPENAI_API_KEY`, `SCRAPIN_API_KEY`, `TAVILY_API_KEY`. Optional: Twitter API keys and LangSmith tracing.
+
 ## Development Commands
 
 ### Running the Application
@@ -13,7 +26,7 @@ Ice Breaker is a Flask-based web application that generates personalized convers
 # Install dependencies
 pipenv install
 
-# Run the Flask application
+# Run the Flask application (runs on localhost:5000)
 pipenv run python app.py
 
 # Or directly with pipenv shell
@@ -52,16 +65,20 @@ pipenv run pytest .
 ### Key Modules
 
 - **agents/**: LangChain ReAct agents for profile discovery
+  - `linkedin_lookup_agent.py`: Finds LinkedIn profile URLs (uses GPT-4o-mini)
+  - `twitter_lookup_agent.py`: Finds Twitter/X usernames (uses GPT-4o-mini)
   - Uses Tavily for web search to find LinkedIn/Twitter profiles
   - Leverages LangChain hub prompts (hwchase17/react)
 
 - **chains/**: Custom LangChain sequences for AI processing
-  - Three distinct chains: summary, interests, ice breakers
-  - Uses GPT-3.5-turbo with different temperature settings
+  - `get_summary_chain()`: Generates profile summary and facts (temperature=0)
+  - `get_interests_chain()`: Identifies 3 topics of interest (temperature=0)
+  - `get_ice_breaker_chain()`: Creates 2 creative ice breakers (temperature=1)
+  - All chains use GPT-3.5-turbo
 
 - **third_parties/**: External API integrations
   - LinkedIn scraping via Scrapin.io API
-  - Twitter data via Twitter API (with mock fallback)
+  - Twitter data via Twitter API (with mock fallback for testing)
 
 - **tools/**: Utility functions for web search using Tavily
 
@@ -82,8 +99,24 @@ Optional LangSmith tracing:
 
 ## Development Notes
 
-- The application uses GPT-4o-mini for agents and GPT-3.5-turbo for chains
-- Twitter integration has a mock implementation (`scrape_user_tweets_mock`) for testing
-- Flask runs in debug mode by default on host 0.0.0.0
-- LangChain agents use verbose mode for debugging
-- No unit tests are currently implemented despite pytest being mentioned
+### Model Configuration
+| Component | Model | Purpose |
+|-----------|-------|---------|
+| LinkedIn Agent | GPT-4o-mini | Profile URL lookup via web search |
+| Twitter Agent | GPT-4o-mini | Twitter username extraction |
+| Summary Chain | GPT-3.5-turbo | Profile analysis (temperature=0) |
+| Interests Chain | GPT-3.5-turbo | Interest identification (temperature=0) |
+| Ice Breaker Chain | GPT-3.5-turbo | Creative generation (temperature=1) |
+
+### Key Implementation Details
+- Twitter integration uses mock implementation (`scrape_user_tweets_mock`) for testing when actual Twitter API is unavailable
+- Flask runs in debug mode by default on host `0.0.0.0` (accessible at `localhost:5000`)
+- LangChain agents use verbose mode for debugging output
+- No unit tests currently implemented despite pytest in Pipfile
+
+### Debugging & Tracing
+To enable detailed tracing of LangChain operations:
+1. Set `LANGCHAIN_TRACING_V2=true` in `.env`
+2. Provide a valid `LANGCHAIN_API_KEY` 
+3. Optionally set `LANGCHAIN_PROJECT=ice_breaker`
+4. Traces will appear in the LangSmith dashboard for inspection
